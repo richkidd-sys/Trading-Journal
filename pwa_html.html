@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Trading Journal</title>
+<meta name="description" content="Prop firm trading journal — track accounts, trades, P&L and risk."/>
+<meta name="theme-color" content="#ffffff"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9f9f8;color:#1a1a1a;min-height:100vh;}
+  #root{max-width:920px;margin:0 auto;padding:12px 16px;}
+
+  /* Tokens */
+  :root{
+    --bg:#ffffff;--bg2:#f3f2ee;--bg3:#f9f9f8;
+    --text:#1a1a1a;--text2:#6b6b67;--text3:#9b9b97;
+    --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+    --info-bg:#dbeafe;--info-text:#1e40af;--info-border:#93c5fd;
+    --danger-bg:#fee2e2;--danger-text:#991b1b;--danger-border:#fca5a5;
+    --success-bg:#d1fae5;--success-text:#065f46;
+    --radius:8px;--radius-lg:12px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1a;--bg2:#2a2a28;--bg3:#111110;
+      --text:#f0f0ee;--text2:#a0a09c;--text3:#606060;
+      --border:rgba(255,255,255,0.12);--border2:rgba(255,255,255,0.22);
+      --info-bg:#1e3a5f;--info-text:#93c5fd;--info-border:#2563eb;
+      --danger-bg:#450a0a;--danger-text:#fca5a5;--danger-border:#991b1b;
+      --success-bg:#052e16;--success-text:#86efac;
+    }
+  }
+
+  input,select,textarea,button{
+    font-family:inherit;font-size:13px;color:var(--text);
+    background:var(--bg);border:0.5px solid var(--border2);
+    border-radius:var(--radius);padding:7px 10px;outline:none;
+    transition:border-color 0.15s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:#3b82f6;}
+  button{cursor:pointer;padding:6px 14px;}
+  button:hover{background:var(--bg2);}
+  button:active{transform:scale(0.98);}
+  label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+  .card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;}
+  .metric{background:var(--bg2);border-radius:var(--radius);padding:12px 14px;}
+  .metric .mlabel{font-size:11px;color:var(--text2);margin-bottom:4px;}
+  .metric .mval{font-size:20px;font-weight:500;}
+  .metric .msub{font-size:11px;color:var(--text2);margin-top:2px;}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);cursor:pointer;}
+  .row:hover{background:var(--bg2);}
+  .col{display:flex;flex-direction:column;gap:6px;}
+  .flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .section-title{font-weight:500;font-size:14px;margin-bottom:10px;}
+  .info-btn{background:var(--info-bg);color:var(--info-text);border:0.5px solid var(--info-border);}
+  .danger-btn{color:var(--danger-text);border:0.5px solid var(--danger-border);}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:200;}
+  .modal{background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:24px;width:min(520px,92vw);max-height:88vh;overflow-y:auto;}
+  .nav{display:flex;gap:4px;margin-bottom:20px;border-bottom:0.5px solid var(--border);padding-bottom:8px;flex-wrap:wrap;}
+  .nav button{font-size:13px;border:0.5px solid transparent;background:transparent;text-transform:capitalize;}
+  .nav button.active{background:var(--bg2);border-color:var(--border2);}
+  .badge{font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;display:inline-block;white-space:nowrap;}
+  .tag-pill{font-size:12px;padding:4px 10px;border-radius:99px;cursor:pointer;border:0.5px solid var(--border2);background:var(--bg2);color:var(--text2);user-select:none;}
+  .tag-pill.active{background:var(--info-bg);color:var(--info-text);border-color:var(--info-border);}
+  .preview-box{background:var(--bg2);border-radius:var(--radius);padding:10px 14px;display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;}
+  .preview-box .pi{font-size:11px;color:var(--text2);margin-bottom:2px;}
+  .preview-box .pv{font-size:14px;font-weight:500;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .cal-day{min-height:48px;border-radius:6px;padding:4px 5px;border:0.5px solid var(--border);}
+  .cal-dn{font-size:11px;font-weight:500;color:var(--text2);}
+  .cal-dt{font-size:10px;color:var(--text2);margin-top:2px;line-height:1.3;}
+  .risk-bar-wrap{height:6px;background:var(--bg2);border-radius:99px;}
+  .risk-bar{height:100%;border-radius:99px;transition:width 0.3s;}
+  .period-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:12px 16px;}
+  .empty{color:var(--text2);font-size:13px;padding:20px 0;}
+  canvas{display:block;}
+  @media(max-width:600px){.grid3{grid-template-columns:1fr 1fr;}.grid4{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const {useState,useEffect,useCallback,useRef}=React;
+
+const SK="prop_journal_v3";
+const DS={accounts:[],trades:[],activeAccountId:null};
+const SESSIONS=["London","New York","Tokyo","Sydney","Overlap"];
+const STRATEGIES=["Breakout","Trend Follow","Reversal","Scalp","News","SMC","ICT","Other"];
+const EMOTIONS=["Calm","Confident","Fearful","Greedy","Revenge","FOMO","Neutral"];
+const PHASES=["Challenge","Verification","Funded"];
+const INSTRUMENTS=["EURUSD","GBPUSD","USDJPY","XAUUSD","NAS100","US30","BTCUSD","EURGBP","USDCAD","Other"];
+const CURRENCIES=["USD","EUR","GBP","NGN","CHF","JPY","AUD","CAD","NZD"];
+const CSYM={USD:"$",EUR:"€",GBP:"£",NGN:"₦",CHF:"Fr",JPY:"¥",AUD:"A$",CAD:"C$",NZD:"NZ$"};
+const TAGS=["A+ Setup","Revenge Trade","Missed TP","Early Entry","Late Entry","News Play","HTF Confirmed","Patience","Overtraded","FOMO Entry"];
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function fmt(n,d=2){return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function sym(n,c){return`${CSYM[c]||c}${fmt(Math.abs(n))}`;}
+function pip(ins){if(!ins)return 0.0001;if(ins.includes("JPY"))return 0.01;if(ins==="XAUUSD")return 0.1;if(ins.includes("US30")||ins.includes("NAS")||ins.includes("SPX")||ins.includes("BTC"))return 1;return 0.0001;}
+function cpnl(dir,en,ex,lots,ins){if(!en||!ex||!lots)return 0;const d=dir==="Buy"?ex-en:en-ex;return parseFloat(((d/pip(ins))*10*lots).toFixed(2));}
+function pColor(v){return v>0?"#059669":v<0?"#dc2626":"#6366f1";}
+function getWS(d){const dt=new Date(d);dt.setDate(dt.getDate()-dt.getDay());return dt.toISOString().slice(0,10);}
+
+function Badge({c,children}){
+  const m={green:{bg:"#d1fae5",t:"#065f46"},red:{bg:"#fee2e2",t:"#991b1b"},blue:{bg:"#dbeafe",t:"#1e40af"},amber:{bg:"#fef3c7",t:"#92400e"},gray:{bg:"#e5e7eb",t:"#374151"},purple:{bg:"#ede9fe",t:"#5b21b6"},teal:{bg:"#ccfbf1",t:"#0f766e"}};
+  const s=m[c]||m.gray;
+  return<span className="badge" style={{background:s.bg,color:s.t}}>{children}</span>;
+}
+
+function lbl(t){return<label>{t}</label>;}
+
+function App(){
+  const [st,setSt]=useState(DS);
+  const [view,setView]=useState("dashboard");
+  const [showAcc,setShowAcc]=useState(false);
+  const [showTrade,setShowTrade]=useState(false);
+  const [selTrade,setSelTrade]=useState(null);
+  const [loaded,setLoaded]=useState(false);
+  const [repPer,setRepPer]=useState("weekly");
+  const [calMo,setCalMo]=useState(()=>{const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}`;});
+  const [af,setAf]=useState({name:"",firm:"",phase:"Challenge",currency:"USD",startBalance:"",dailyDrawdown:"",maxDrawdown:""});
+  const [tf,setTf]=useState({instrument:"EURUSD",direction:"Buy",entry:"",exit:"",lots:"",sl:"",tp:"",breakeven:false,session:"London",strategy:"Trend Follow",emotion:"Calm",date:new Date().toISOString().slice(0,10),notes:"",tags:[]});
+
+  useEffect(()=>{try{const r=localStorage.getItem(SK);if(r)setSt(JSON.parse(r));}catch{}setLoaded(true);},[]);
+  const save=useCallback((ns)=>{setSt(ns);try{localStorage.setItem(SK,JSON.stringify(ns));}catch{}},[]);
+
+  const acc=st.accounts.find(a=>a.id===st.activeAccountId);
+  const cur=acc?.currency||"USD";
+  const acTr=st.trades.filter(t=>t.accountId===st.activeAccountId);
+  const bal=(()=>{if(!acc)return 0;return[...acTr].sort((a,b)=>new Date(a.date)-new Date(b.date)).reduce((b,t)=>b+t.pnl,parseFloat(acc.startBalance));})();
+  const today=new Date().toISOString().slice(0,10);
+  const todPnl=acTr.filter(t=>t.date===today).reduce((s,t)=>s+t.pnl,0);
+  const totPnl=acTr.reduce((s,t)=>s+t.pnl,0);
+  const wins=acTr.filter(t=>t.pnl>0&&!t.breakeven).length;
+  const losses=acTr.filter(t=>t.pnl<0).length;
+  const bes=acTr.filter(t=>t.breakeven).length;
+  const wr=acTr.length?((wins/acTr.length)*100).toFixed(1):"0.0";
+  const sb=acc?parseFloat(acc.startBalance):0;
+  const ddPct=sb?((Math.abs(Math.min(0,todPnl))/sb)*100).toFixed(2):"0.00";
+  const mddPct=sb?((Math.abs(Math.min(0,totPnl))/sb)*100).toFixed(2):"0.00";
+  const ddLim=acc?parseFloat(acc.dailyDrawdown)||5:5;
+  const mddLim=acc?parseFloat(acc.maxDrawdown)||10:10;
+  const ddDanger=parseFloat(ddPct)>=ddLim*0.8;
+  const mddDanger=parseFloat(mddPct)>=mddLim*0.8;
+
+  function addAcc(){
+    if(!af.name||!af.startBalance)return;
+    const na={id:Date.now().toString(),...af,createdAt:new Date().toISOString()};
+    save({...st,accounts:[...st.accounts,na],activeAccountId:na.id});
+    setAf({name:"",firm:"",phase:"Challenge",currency:"USD",startBalance:"",dailyDrawdown:"",maxDrawdown:""});
+    setShowAcc(false);
+  }
+  function addTrade(){
+    if(!tf.entry||!tf.exit||!tf.lots)return;
+    const e=parseFloat(tf.entry),x=parseFloat(tf.exit),l=parseFloat(tf.lots);
+    const pnl=cpnl(tf.direction,e,x,l,tf.instrument);
+    const slA=tf.sl?cpnl(tf.direction,e,parseFloat(tf.sl),l,tf.instrument):null;
+    const tpA=tf.tp?cpnl(tf.direction,e,parseFloat(tf.tp),l,tf.instrument):null;
+    const rr=(slA&&tpA&&slA!==0)?Math.abs(tpA/slA).toFixed(2):null;
+    const nt={id:Date.now().toString(),accountId:st.activeAccountId,...tf,entry:e,exit:x,lots:l,sl:tf.sl?parseFloat(tf.sl):null,tp:tf.tp?parseFloat(tf.tp):null,slAmount:slA,tpAmount:tpA,rr,pnl};
+    save({...st,trades:[nt,...st.trades]});
+    setTf({instrument:"EURUSD",direction:"Buy",entry:"",exit:"",lots:"",sl:"",tp:"",breakeven:false,session:"London",strategy:"Trend Follow",emotion:"Calm",date:new Date().toISOString().slice(0,10),notes:"",tags:[]});
+    setShowTrade(false);
+  }
+  function delTrade(id){save({...st,trades:st.trades.filter(t=>t.id!==id)});setSelTrade(null);}
+  function toggleTag(tag){setTf(p=>({...p,tags:p.tags.includes(tag)?p.tags.filter(t=>t!==tag):[...p.tags,tag]}));}
+  function exportCSV(){
+    const h=["Date","Instrument","Direction","Entry","Exit","Lots","SL","TP","P&L","RR","Session","Strategy","Emotion","Breakeven","Tags","Notes"];
+    const rows=acTr.map(t=>[t.date,t.instrument,t.direction,t.entry,t.exit,t.lots,t.sl||"",t.tp||"",t.pnl,t.rr||"",t.session,t.strategy,t.emotion,t.breakeven?"Yes":"No",(t.tags||[]).join("|"),`"${(t.notes||"").replace(/"/g,'""')}"`]);
+    const csv=[h,...rows].map(r=>r.join(",")).join("\n");
+    const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download=`trades_${acc?.name||"journal"}.csv`;a.click();
+  }
+
+  const inp=(extra={})=>({style:{width:"100%",...extra.style},...extra});
+  const pStr=(v)=>`${v>=0?"+":""}${sym(v,cur)}`;
+
+  const pe=tf.entry?parseFloat(tf.entry):null,px=tf.exit?parseFloat(tf.exit):null,pl=tf.lots?parseFloat(tf.lots):null;
+  const prevPnl=pe&&px&&pl?cpnl(tf.direction,pe,px,pl,tf.instrument):null;
+  const prevSL=tf.sl&&pe&&pl?cpnl(tf.direction,pe,parseFloat(tf.sl),pl,tf.instrument):null;
+  const prevTP=tf.tp&&pe&&pl?cpnl(tf.direction,pe,parseFloat(tf.tp),pl,tf.instrument):null;
+  const prevRR=prevSL&&prevTP&&prevSL!==0?Math.abs(prevTP/prevSL).toFixed(2):null;
+
+  function ob(t){if(t.breakeven)return<Badge c="purple">Breakeven</Badge>;if(t.pnl>0)return<Badge c="green">Win</Badge>;if(t.pnl<0)return<Badge c="red">Loss</Badge>;return null;}
+
+  // Equity curve
+  function EquityCurve(){
+    const ref=useRef(null);
+    const sorted=[...acTr].sort((a,b)=>new Date(a.date)-new Date(b.date));
+    const pts=[{bal:sb}];let b=sb;
+    sorted.forEach(t=>{b+=t.pnl;pts.push({bal:parseFloat(b.toFixed(2))});});
+    useEffect(()=>{
+      const cv=ref.current;if(!cv||pts.length<2)return;
+      const ctx=cv.getContext("2d");
+      const W=cv.offsetWidth*window.devicePixelRatio||820,H=200*window.devicePixelRatio;
+      cv.width=W;cv.height=H;ctx.scale(window.devicePixelRatio,window.devicePixelRatio);
+      const w=cv.offsetWidth||820,h=200;
+      const pad={top:20,right:20,bottom:30,left:72};
+      ctx.clearRect(0,0,w,h);
+      const bals=pts.map(p=>p.bal);
+      const minB=Math.min(...bals),maxB=Math.max(...bals),range=maxB-minB||1;
+      const tx=(i)=>pad.left+(i/(pts.length-1))*(w-pad.left-pad.right);
+      const ty=(v)=>pad.top+((maxB-v)/range)*(h-pad.top-pad.bottom);
+      ctx.strokeStyle="rgba(128,128,128,0.12)";ctx.lineWidth=0.5;
+      for(let i=0;i<=4;i++){const y=pad.top+(i/4)*(h-pad.top-pad.bottom);ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(w-pad.right,y);ctx.stroke();}
+      ctx.fillStyle="rgba(128,128,128,0.7)";ctx.font="10px sans-serif";ctx.textAlign="right";
+      for(let i=0;i<=4;i++){const v=maxB-(i/4)*range;ctx.fillText(sym(v,cur),pad.left-4,pad.top+(i/4)*(h-pad.top-pad.bottom)+3);}
+      const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,"rgba(5,150,105,0.25)");grad.addColorStop(1,"rgba(5,150,105,0)");
+      ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(tx(i),ty(p.bal)):ctx.lineTo(tx(i),ty(p.bal)));
+      ctx.lineTo(tx(pts.length-1),h-pad.bottom);ctx.lineTo(tx(0),h-pad.bottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+      ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(tx(i),ty(p.bal)):ctx.lineTo(tx(i),ty(p.bal)));
+      ctx.strokeStyle="#059669";ctx.lineWidth=2;ctx.stroke();
+      pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(tx(i),ty(p.bal),3,0,Math.PI*2);ctx.fillStyle="#059669";ctx.fill();});
+    },[pts.length]);
+    if(pts.length<2)return<div className="empty">Log trades to see your equity curve.</div>;
+    return<canvas ref={ref} style={{width:"100%",height:200}}/>;
+  }
+
+  // Calendar
+  function Calendar(){
+    const [yr,mo]=calMo.split("-").map(Number);
+    const fd=new Date(yr,mo-1,1).getDay(),dim=new Date(yr,mo,0).getDate();
+    const tbd={};
+    acTr.forEach(t=>{if(t.date.startsWith(calMo)){const d=parseInt(t.date.slice(8));if(!tbd[d])tbd[d]={wins:0,losses:0,bes:0};if(t.breakeven)tbd[d].bes++;else if(t.pnl>0)tbd[d].wins++;else tbd[d].losses++;}});
+    function dc(d){const i=tbd[d];if(!i)return"var(--bg2)";if(i.bes>0&&!i.wins&&!i.losses)return"#ede9fe";if(i.wins>i.losses)return"#bbf7d0";if(i.losses>i.wins)return"#fecaca";return"#fef9c3";}
+    function dt(d){const i=tbd[d];if(!i)return"";return`${i.wins}W ${i.losses}L`+(i.bes?` ${i.bes}BE`:"");}
+    const pm=()=>{const d=new Date(yr,mo-2,1);setCalMo(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);};
+    const nm=()=>{const d=new Date(yr,mo,1);setCalMo(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);};
+    const cells=[];for(let i=0;i<fd;i++)cells.push(null);for(let d=1;d<=dim;d++)cells.push(d);
+    return<div>
+      <div className="flex" style={{marginBottom:10}}>
+        <button onClick={pm} style={{padding:"3px 10px",fontSize:12}}>{"<"}</button>
+        <span style={{fontWeight:500,fontSize:14}}>{MONTHS[mo-1]} {yr}</span>
+        <button onClick={nm} style={{padding:"3px 10px",fontSize:12}}>{">"}</button>
+        <div className="flex" style={{marginLeft:"auto",fontSize:11,color:"var(--text2)"}}>
+          <span style={{width:10,height:10,background:"#bbf7d0",borderRadius:2,display:"inline-block"}}></span>Win
+          <span style={{width:10,height:10,background:"#fecaca",borderRadius:2,display:"inline-block",marginLeft:6}}></span>Loss
+          <span style={{width:10,height:10,background:"#ede9fe",borderRadius:2,display:"inline-block",marginLeft:6}}></span>BE
+        </div>
+      </div>
+      <div className="cal-grid">
+        {DAYS.map(d=><div key={d} style={{textAlign:"center",fontSize:11,color:"var(--text2)",padding:"4px 0"}}>{d}</div>)}
+        {cells.map((d,i)=>(
+          <div key={i} className={d?"cal-day":""} style={{background:d?dc(d):"transparent",border:d?"0.5px solid var(--border)":"none"}}>
+            {d&&<><div className="cal-dn">{d}</div><div className="cal-dt">{dt(d)}</div></>}
+          </div>
+        ))}
+      </div>
+    </div>;
+  }
+
+  // Report
+  function Report(){
+    const grp={};
+    acTr.forEach(t=>{const k=repPer==="weekly"?getWS(t.date):t.date.slice(0,7);if(!grp[k])grp[k]={trades:[],pnl:0,wins:0,losses:0,bes:0};grp[k].trades.push(t);grp[k].pnl+=t.pnl;if(t.breakeven)grp[k].bes++;else if(t.pnl>0)grp[k].wins++;else grp[k].losses++;});
+    const periods=Object.keys(grp).sort((a,b)=>b.localeCompare(a));
+    if(!periods.length)return<div className="empty">No trades yet.</div>;
+    return<div className="col">{periods.map(k=>{
+      const g=grp[k];const wr2=g.trades.length?((g.wins/g.trades.length)*100).toFixed(0):0;
+      const bs=Object.entries(g.trades.reduce((a,t)=>{if(!a[t.strategy])a[t.strategy]=0;a[t.strategy]+=t.pnl;return a},{})).sort((a,b)=>b[1]-a[1])[0];
+      return<div key={k} className="period-card">
+        <div className="flex" style={{justifyContent:"space-between",marginBottom:10}}>
+          <span style={{fontWeight:500,fontSize:13}}>{repPer==="weekly"?`Week of ${k}`:k}</span>
+          <span style={{fontSize:14,fontWeight:500,color:pColor(g.pnl)}}>{g.pnl>=0?"+":""}{sym(g.pnl,cur)}</span>
+        </div>
+        <div className="flex" style={{gap:16}}>
+          {[["Trades",g.trades.length],["Wins",g.wins],["Losses",g.losses],["BE",g.bes],["Win rate",`${wr2}%`],["Best strategy",bs?bs[0]:"—"]].map(([k2,v])=>(
+            <div key={k2}><div style={{fontSize:10,color:"var(--text2)"}}>{k2}</div><div style={{fontSize:13,fontWeight:500}}>{v}</div></div>
+          ))}
+        </div>
+      </div>;
+    })}</div>;
+  }
+
+  if(!loaded)return<div style={{padding:32,color:"var(--text2)",fontSize:14}}>Loading...</div>;
+
+  return<div>
+    {/* Header */}
+    <div className="flex" style={{justifyContent:"space-between",marginBottom:16}}>
+      <div className="flex">
+        <span style={{fontSize:20,fontWeight:500}}>Trading Journal</span>
+        {acc&&<Badge c="blue">{acc.phase}</Badge>}
+        {acc&&<Badge c="amber">{acc.currency}</Badge>}
+      </div>
+      <div className="flex">
+        {st.accounts.length>0&&<select value={st.activeAccountId||""} onChange={e=>save({...st,activeAccountId:e.target.value})}>{st.accounts.map(a=><option key={a.id} value={a.id}>{a.name} — {a.firm}</option>)}</select>}
+        <button onClick={()=>setShowAcc(true)}>+ Account</button>
+        {acc&&<><button className="info-btn" onClick={()=>setShowTrade(true)}>+ Trade</button><button onClick={exportCSV}>Export CSV</button></>}
+      </div>
+    </div>
+
+    {/* Nav */}
+    {acc&&<div className="nav">{["dashboard","trades","chart","calendar","report","stats"].map(v=><button key={v} className={view===v?"active":""} onClick={()=>setView(v)}>{v}</button>)}</div>}
+
+    {/* No accounts */}
+    {st.accounts.length===0&&!showAcc&&<div style={{textAlign:"center",padding:"60px 20px",color:"var(--text2)"}}>
+      <div style={{fontSize:32,marginBottom:12}}>📋</div>
+      <div style={{fontSize:16,fontWeight:500,color:"var(--text)",marginBottom:8}}>No accounts yet</div>
+      <div style={{fontSize:14,marginBottom:20}}>Add your first prop firm account to get started</div>
+      <button onClick={()=>setShowAcc(true)}>+ Add account</button>
+    </div>}
+
+    {/* New Account */}
+    {showAcc&&<div className="card" style={{marginBottom:20}}>
+      <div style={{fontWeight:500,marginBottom:16}}>New trading account</div>
+      <div className="grid2">
+        <div>{lbl("Account name")}<input {...inp()} placeholder="e.g. FTMO 100k" value={af.name} onChange={e=>setAf({...af,name:e.target.value})}/></div>
+        <div>{lbl("Firm")}<input {...inp()} placeholder="e.g. FTMO" value={af.firm} onChange={e=>setAf({...af,firm:e.target.value})}/></div>
+        <div>{lbl("Phase")}<select {...inp()} value={af.phase} onChange={e=>setAf({...af,phase:e.target.value})}>{PHASES.map(p=><option key={p}>{p}</option>)}</select></div>
+        <div>{lbl("Base currency")}<select {...inp()} value={af.currency} onChange={e=>setAf({...af,currency:e.target.value})}>{CURRENCIES.map(c=><option key={c}>{c}</option>)}</select></div>
+        <div>{lbl("Starting balance")}<input {...inp()} type="number" placeholder="100000" value={af.startBalance} onChange={e=>setAf({...af,startBalance:e.target.value})}/></div>
+        <div>{lbl("Daily DD limit (%)")}<input {...inp()} type="number" placeholder="5" value={af.dailyDrawdown} onChange={e=>setAf({...af,dailyDrawdown:e.target.value})}/></div>
+        <div>{lbl("Max DD limit (%)")}<input {...inp()} type="number" placeholder="10" value={af.maxDrawdown} onChange={e=>setAf({...af,maxDrawdown:e.target.value})}/></div>
+      </div>
+      <div className="flex" style={{marginTop:16}}>
+        <button className="info-btn" onClick={addAcc}>Create account</button>
+        <button onClick={()=>setShowAcc(false)}>Cancel</button>
+      </div>
+    </div>}
+
+    {/* New Trade */}
+    {showTrade&&<div className="card" style={{marginBottom:20}}>
+      <div style={{fontWeight:500,marginBottom:16}}>Log a trade</div>
+      <div className="grid3">
+        <div>{lbl("Instrument")}<select {...inp()} value={tf.instrument} onChange={e=>setTf({...tf,instrument:e.target.value})}>{INSTRUMENTS.map(i=><option key={i}>{i}</option>)}</select></div>
+        <div>{lbl("Direction")}<select {...inp()} value={tf.direction} onChange={e=>setTf({...tf,direction:e.target.value})}><option>Buy</option><option>Sell</option></select></div>
+        <div>{lbl("Date")}<input {...inp()} type="date" value={tf.date} onChange={e=>setTf({...tf,date:e.target.value})}/></div>
+        <div>{lbl("Entry price")}<input {...inp()} type="number" step="any" placeholder="1.08500" value={tf.entry} onChange={e=>setTf({...tf,entry:e.target.value})}/></div>
+        <div>{lbl("Exit price")}<input {...inp()} type="number" step="any" placeholder="1.09000" value={tf.exit} onChange={e=>setTf({...tf,exit:e.target.value})}/></div>
+        <div>{lbl("Lot size")}<input {...inp()} type="number" step="any" placeholder="0.10" value={tf.lots} onChange={e=>setTf({...tf,lots:e.target.value})}/></div>
+        <div>{lbl("Stop Loss price")}<input {...inp()} type="number" step="any" placeholder="1.08000" value={tf.sl} onChange={e=>setTf({...tf,sl:e.target.value})}/></div>
+        <div>{lbl("Take Profit price")}<input {...inp()} type="number" step="any" placeholder="1.10000" value={tf.tp} onChange={e=>setTf({...tf,tp:e.target.value})}/></div>
+        <div style={{display:"flex",alignItems:"center",gap:8,paddingTop:20}}>
+          <input type="checkbox" id="be" checked={tf.breakeven} onChange={e=>setTf({...tf,breakeven:e.target.checked})} style={{width:16,height:16}}/>
+          <label htmlFor="be" style={{fontSize:13,cursor:"pointer",display:"inline"}}>Closed at breakeven</label>
+        </div>
+        <div>{lbl("Session")}<select {...inp()} value={tf.session} onChange={e=>setTf({...tf,session:e.target.value})}>{SESSIONS.map(s=><option key={s}>{s}</option>)}</select></div>
+        <div>{lbl("Strategy")}<select {...inp()} value={tf.strategy} onChange={e=>setTf({...tf,strategy:e.target.value})}>{STRATEGIES.map(s=><option key={s}>{s}</option>)}</select></div>
+        <div>{lbl("Emotion")}<select {...inp()} value={tf.emotion} onChange={e=>setTf({...tf,emotion:e.target.value})}>{EMOTIONS.map(s=><option key={s}>{s}</option>)}</select></div>
+      </div>
+      <div style={{marginTop:12}}>{lbl("Tags")}
+        <div className="flex" style={{marginTop:4}}>{TAGS.map(tag=><span key={tag} className={`tag-pill${tf.tags.includes(tag)?" active":""}`} onClick={()=>toggleTag(tag)}>{tag}</span>)}</div>
+      </div>
+      <div style={{marginTop:12}}>{lbl("Notes")}<textarea {...inp()} rows={3} placeholder="Pre/post analysis…" value={tf.notes} onChange={e=>setTf({...tf,notes:e.target.value})} style={{width:"100%",resize:"vertical"}}/></div>
+      {(prevPnl!==null||prevSL!==null||prevTP!==null)&&<div className="preview-box">
+        {prevPnl!==null&&<div><div className="pi">Est. P&L</div><div className="pv" style={{color:pColor(prevPnl)}}>{prevPnl>=0?"+":""}{sym(prevPnl,cur)}</div></div>}
+        {prevSL!==null&&<div><div className="pi">SL amount</div><div className="pv" style={{color:"#dc2626"}}>-{sym(Math.abs(prevSL),cur)}</div></div>}
+        {prevTP!==null&&<div><div className="pi">TP amount</div><div className="pv" style={{color:"#059669"}}>+{sym(Math.abs(prevTP),cur)}</div></div>}
+        {prevRR!==null&&<div><div className="pi">R:R</div><div className="pv">1 : {prevRR}</div></div>}
+      </div>}
+      <div className="flex" style={{marginTop:16}}>
+        <button className="info-btn" onClick={addTrade}>Save trade</button>
+        <button onClick={()=>setShowTrade(false)}>Cancel</button>
+      </div>
+    </div>}
+
+    {/* Dashboard */}
+    {acc&&view==="dashboard"&&<div>
+      <div className="grid4" style={{marginBottom:16}}>
+        {[{l:"Current balance",v:sym(bal,cur)},{l:"Total P&L",v:pStr(totPnl),c:pColor(totPnl)},{l:"Today's P&L",v:pStr(todPnl),c:pColor(todPnl)},{l:"Win rate",v:`${wr}%`,sub:`${wins}W / ${losses}L / ${bes}BE`}].map((m,i)=>(
+          <div key={i} className="metric"><div className="mlabel">{m.l}</div><div className="mval" style={{color:m.c||"var(--text)"}}>{m.v}</div>{m.sub&&<div className="msub">{m.sub}</div>}</div>
+        ))}
+      </div>
+      <div className="grid2" style={{marginBottom:16}}>
+        {[{l:`Daily DD (limit: ${ddLim}%)`,p:parseFloat(ddPct),lim:ddLim,d:ddDanger},{l:`Max DD (limit: ${mddLim}%)`,p:parseFloat(mddPct),lim:mddLim,d:mddDanger}].map((m,i)=>(
+          <div key={i} className="card" style={{border:`0.5px solid ${m.d?"var(--danger-border)":"var(--border)"}`}}>
+            <div className="flex" style={{justifyContent:"space-between",marginBottom:8}}>
+              <span style={{fontSize:12,color:m.d?"var(--danger-text)":"var(--text2)"}}>{m.l}</span>
+              <span style={{fontSize:12,fontWeight:500,color:m.d?"var(--danger-text)":"var(--text)"}}>{m.p.toFixed(2)}%</span>
+            </div>
+            <div className="risk-bar-wrap"><div className="risk-bar" style={{width:`${Math.min(100,(m.p/m.lim)*100)}%`,background:m.d?"#dc2626":"#059669"}}/></div>
+            {m.d&&<div style={{fontSize:11,color:"var(--danger-text)",marginTop:6}}>Approaching limit — trade carefully</div>}
+          </div>
+        ))}
+      </div>
+      <div className="section-title">Recent trades</div>
+      {acTr.length===0?<div className="empty">No trades yet.</div>:<div className="col">
+        {acTr.slice(0,5).map(t=><div key={t.id} className="row" onClick={()=>setSelTrade(t)}>
+          <div className="flex"><Badge c={t.direction==="Buy"?"green":"red"}>{t.direction}</Badge><span style={{fontSize:14,fontWeight:500}}>{t.instrument}</span>{ob(t)}<Badge c="gray">{t.strategy}</Badge><span style={{fontSize:12,color:"var(--text2)"}}>{t.date}</span></div>
+          <span style={{fontSize:14,fontWeight:500,color:pColor(t.pnl)}}>{t.pnl>=0?"+":""}{sym(t.pnl,cur)}</span>
+        </div>)}
+      </div>}
+    </div>}
+
+    {/* Trades */}
+    {acc&&view==="trades"&&<div>
+      <div className="section-title">All trades ({acTr.length})</div>
+      {acTr.length===0?<div className="empty">No trades yet.</div>:<div className="col">
+        {acTr.map(t=><div key={t.id} className="row" onClick={()=>setSelTrade(t)}>
+          <div className="flex"><Badge c={t.direction==="Buy"?"green":"red"}>{t.direction}</Badge><span style={{fontSize:14,fontWeight:500}}>{t.instrument}</span>{ob(t)}<Badge c="gray">{t.strategy}</Badge><Badge c="blue">{t.session}</Badge><span style={{fontSize:12,color:"var(--text2)"}}>{t.date}</span>{(t.tags||[]).map(tag=><Badge key={tag} c="teal">{tag}</Badge>)}</div>
+          <span style={{fontSize:14,fontWeight:500,color:pColor(t.pnl)}}>{t.pnl>=0?"+":""}{sym(t.pnl,cur)}</span>
+        </div>)}
+      </div>}
+    </div>}
+
+    {acc&&view==="chart"&&<div><div className="section-title">Equity curve</div><EquityCurve/></div>}
+    {acc&&view==="calendar"&&<div><div className="section-title">Calendar heatmap</div><Calendar/></div>}
+    {acc&&view==="report"&&<div>
+      <div className="flex" style={{marginBottom:16}}>
+        <span style={{fontSize:14,fontWeight:500}}>Report</span>
+        {["weekly","monthly"].map(p=><button key={p} style={{fontSize:13,background:repPer===p?"var(--bg2)":"transparent",border:repPer===p?"0.5px solid var(--border2)":"0.5px solid transparent",textTransform:"capitalize"}} onClick={()=>setRepPer(p)}>{p}</button>)}
+      </div>
+      <Report/>
+    </div>}
+
+    {acc&&view==="stats"&&<div>
+      <div className="grid3" style={{marginBottom:20}}>
+        {[{l:"Total trades",v:acTr.length},{l:"Win rate",v:`${wr}%`},{l:"Wins",v:wins},{l:"Losses",v:losses},{l:"Breakevens",v:bes},{l:"Best trade",v:acTr.length?`+${sym(Math.max(...acTr.map(t=>t.pnl)),cur)}`:sym(0,cur)},{l:"Worst trade",v:acTr.length?`-${sym(Math.abs(Math.min(...acTr.map(t=>t.pnl))),cur)}`:sym(0,cur)},{l:"Avg win",v:wins?sym(acTr.filter(t=>t.pnl>0).reduce((s,t)=>s+t.pnl,0)/wins,cur):sym(0,cur)},{l:"Total P&L",v:pStr(totPnl)}].map((c,i)=>(
+          <div key={i} className="metric"><div className="mlabel">{c.l}</div><div style={{fontSize:18,fontWeight:500}}>{c.v}</div></div>
+        ))}
+      </div>
+      <div className="section-title">Strategy breakdown</div>
+      <div className="col" style={{marginBottom:20}}>
+        {Object.entries(acTr.reduce((a,t)=>{if(!a[t.strategy])a[t.strategy]={pnl:0,n:0};a[t.strategy].pnl+=t.pnl;a[t.strategy].n++;return a},{})).sort((a,b)=>b[1].pnl-a[1].pnl).map(([s,{pnl,n}])=>(
+          <div key={s} className="row" style={{cursor:"default"}}>
+            <span style={{fontSize:13}}>{s} <span style={{color:"var(--text2)"}}>({n})</span></span>
+            <span style={{fontSize:13,fontWeight:500,color:pColor(pnl)}}>{pnl>=0?"+":""}{sym(pnl,cur)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="section-title">Tag analysis</div>
+      {acTr.flatMap(t=>t.tags||[]).length===0?<div className="empty">No tags used yet.</div>:<div className="col">
+        {Object.entries(acTr.reduce((a,t)=>{(t.tags||[]).forEach(tag=>{if(!a[tag])a[tag]={pnl:0,n:0};a[tag].pnl+=t.pnl;a[tag].n++;});return a},{})).sort((a,b)=>b[1].pnl-a[1].pnl).map(([tag,{pnl,n}])=>(
+          <div key={tag} className="row" style={{cursor:"default"}}>
+            <div className="flex"><Badge c="teal">{tag}</Badge><span style={{fontSize:12,color:"var(--text2)"}}>{n} trade{n!==1?"s":""}</span></div>
+            <span style={{fontSize:13,fontWeight:500,color:pColor(pnl)}}>{pnl>=0?"+":""}{sym(pnl,cur)}</span>
+          </div>
+        ))}
+      </div>}
+    </div>}
+
+    {/* Trade detail modal */}
+    {selTrade&&<div className="modal-overlay" onClick={()=>setSelTrade(null)}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="flex" style={{justifyContent:"space-between",marginBottom:16}}>
+          <div className="flex"><span style={{fontWeight:500,fontSize:16}}>{selTrade.instrument} — {selTrade.direction}</span>{ob(selTrade)}</div>
+          <button onClick={()=>setSelTrade(null)}>Close</button>
+        </div>
+        <div className="grid2" style={{marginBottom:16}}>
+          {[["Date",selTrade.date],["P&L",`${selTrade.pnl>=0?"+":""}${sym(selTrade.pnl,cur)}`],["Entry",selTrade.entry],["Exit",selTrade.exit],["Lots",selTrade.lots],["Session",selTrade.session],["Strategy",selTrade.strategy],["Emotion",selTrade.emotion]].map(([k,v])=>(
+            <div key={k}><div style={{fontSize:11,color:"var(--text2)",marginBottom:2}}>{k}</div><div style={{fontSize:14,fontWeight:500,color:k==="P&L"?pColor(selTrade.pnl):"var(--text)"}}>{v}</div></div>
+          ))}
+        </div>
+        {(selTrade.sl||selTrade.tp||selTrade.breakeven)&&<div style={{background:"var(--bg2)",borderRadius:"var(--radius)",padding:"12px 14px",marginBottom:16}}>
+          <div style={{fontSize:12,fontWeight:500,color:"var(--text2)",marginBottom:10}}>Risk details</div>
+          <div className="flex" style={{gap:20}}>
+            {selTrade.sl&&<div><div style={{fontSize:11,color:"var(--text2)",marginBottom:2}}>SL price</div><div style={{fontSize:13,fontWeight:500}}>{selTrade.sl}</div>{selTrade.slAmount!==null&&<div style={{fontSize:12,color:"#dc2626",marginTop:2}}>-{sym(Math.abs(selTrade.slAmount),cur)}</div>}</div>}
+            {selTrade.tp&&<div><div style={{fontSize:11,color:"var(--text2)",marginBottom:2}}>TP price</div><div style={{fontSize:13,fontWeight:500}}>{selTrade.tp}</div>{selTrade.tpAmount!==null&&<div style={{fontSize:12,color:"#059669",marginTop:2}}>+{sym(Math.abs(selTrade.tpAmount),cur)}</div>}</div>}
+            {selTrade.rr&&<div><div style={{fontSize:11,color:"var(--text2)",marginBottom:2}}>R:R</div><div style={{fontSize:13,fontWeight:500}}>1 : {selTrade.rr}</div></div>}
+            {selTrade.breakeven&&<div><div style={{fontSize:11,color:"var(--text2)",marginBottom:2}}>Outcome</div><Badge c="purple">Breakeven</Badge></div>}
+          </div>
+        </div>}
+        {(selTrade.tags||[]).length>0&&<div style={{marginBottom:16}}>
+          <div style={{fontSize:11,color:"var(--text2)",marginBottom:6}}>Tags</div>
+          <div className="flex">{(selTrade.tags||[]).map(t=><Badge key={t} c="teal">{t}</Badge>)}</div>
+        </div>}
+        {selTrade.notes&&<div style={{marginBottom:16}}>
+          <div style={{fontSize:11,color:"var(--text2)",marginBottom:4}}>Notes</div>
+          <div style={{fontSize:13,whiteSpace:"pre-wrap",background:"var(--bg2)",borderRadius:"var(--radius)",padding:"8px 12px"}}>{selTrade.notes}</div>
+        </div>}
+        <button className="danger-btn" onClick={()=>delTrade(selTrade.id)}>Delete trade</button>
+      </div>
+    </div>}
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+
+<!-- PWA service worker registration -->
+<script>
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
